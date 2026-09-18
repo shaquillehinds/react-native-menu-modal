@@ -3,84 +3,113 @@
 [![npm version](https://img.shields.io/npm/v/@shaquillehinds/react-native-menu-modal.svg)](https://www.npmjs.com/package/@shaquillehinds/react-native-menu-modal)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
 
-A simple, elegant context menu modal for React Native that appears at the touch location. Perfect for creating contextual menus, dropdown options, and interactive lists triggered by press or long-press gestures.
-
 <img src="https://raw.githubusercontent.com/shaquillehinds/react-native-menu-modal/master/assets/menumodal.gif" alt="example" height="500"/>
 
-## Features
+A context menu for React Native that opens at the point the user touched. Wrap
+any element in `MenuModal`, pass an array of options, and a press or long-press
+on that element opens the menu at the touch coordinates.
 
-- 🎯 **Position-aware** - Opens at exact touch coordinates
-- ⚡ **Flexible activation** - Trigger on press or long-press
-- 🎨 **Highly customizable** - Style every aspect of the menu
-- 📱 **Cross-platform** - Works seamlessly on iOS and Android
-- 🔧 **TypeScript support** - Fully typed for excellent DX
-- 🚀 **Performant** - Built with react-native-reanimated and gesture-handler
-- 🎭 **Portal support** - Render menus in a portal layer or native modal
-- ♿ **Accessible** - Supports subtitles and custom components
-- 🎁 **Zero config** - Works out of the box, no provider required!
+Positioning, the backdrop, portal rendering and the native modal fallback are
+handled by
+[`@shaquillehinds/react-native-spot-modal`](https://www.npmjs.com/package/@shaquillehinds/react-native-spot-modal).
+Layout and text primitives come from
+[`@shaquillehinds/react-native-essentials`](https://www.npmjs.com/package/@shaquillehinds/react-native-essentials).
 
-## Quick Start
+## Table of contents
 
-```tsx
-import { MenuModal } from '@shaquillehinds/react-native-menu-modal';
+- [Installation](#installation)
+- [Setup](#setup)
+- [Quick start](#quick-start)
+- [How it is built](#how-it-is-built)
+- [Options](#options)
+- [Dismissing](#dismissing)
+- [Activation and trigger callbacks](#activation-and-trigger-callbacks)
+- [The trigger](#the-trigger)
+- [Imperative control](#imperative-control)
+- [Styling](#styling)
+- [Scrollable menus](#scrollable-menus)
+- [Rendering modes](#rendering-modes)
+- [Portal re-exports](#portal-re-exports)
+- [API reference](#api-reference)
+- [Recipes](#recipes)
+- [Troubleshooting](#troubleshooting)
+- [Known issues](#known-issues)
+- [AI agent rules](#ai-agent-rules)
+- [License](#license)
 
-// That's it! Works immediately without any setup
-<MenuModal
-  backgroundColor="#1a1a1a"
-  options={[
-    { title: 'Edit', onOptionPress: () => console.log('Edit') },
-    { title: 'Delete', onOptionPress: () => console.log('Delete') },
-  ]}
->
-  <Text>Press me!</Text>
-</MenuModal>;
-```
+---
 
 ## Installation
 
-```bash
+```sh
 npm install @shaquillehinds/react-native-menu-modal
 ```
 
-or
+The source imports from these packages at runtime:
 
-```bash
-yarn add @shaquillehinds/react-native-menu-modal
+```sh
+npm install @shaquillehinds/react-native-spot-modal @shaquillehinds/react-native-essentials react-native-reanimated react-native-gesture-handler
 ```
 
-### Peer Dependencies
+`react-native-essentials` is imported directly by `MenuModal` (`Layout`, `Press`,
+`Title`, `Body`, `hexOpacity`, `useDeviceOrientation`). Check whether your
+package manager installed it for you. If it is declared as a peer dependency you
+need to add it yourself.
 
-This package requires the following peer dependencies:
+Finish the setup for
+[react-native-reanimated](https://docs.swmansion.com/react-native-reanimated/docs/fundamentals/getting-started/)
+and
+[react-native-gesture-handler](https://docs.swmansion.com/react-native-gesture-handler/docs/fundamentals/installation)
+as their docs describe.
 
-```bash
-npm install @shaquillehinds/react-native-spot-modal react-native-reanimated react-native-gesture-handler
+## Setup
+
+No provider is required. Without one, `SpotModal` chooses its own fallback
+rendering.
+
+To render menus in a portal layer, mount the provider once near the root:
+
+```tsx
+import { MenuModalPortalProvider } from '@shaquillehinds/react-native-menu-modal';
+
+export default function App() {
+  return (
+    <MenuModalPortalProvider>
+      <NavigationContainer>{/* navigators */}</NavigationContainer>
+    </MenuModalPortalProvider>
+  );
+}
 ```
 
-or
+With Expo Router, put it in `app/_layout.tsx` around `<Stack />`.
 
-```bash
-yarn add @shaquillehinds/react-native-spot-modal react-native-reanimated react-native-gesture-handler
-```
+`MenuModalPortalProvider` is spot-modal's `SpotModalPortalProvider` under another
+name. If your app already mounts `SpotModalPortalProvider`, you do not need this
+one as well.
 
-> **Note:** Make sure to complete the setup for [react-native-reanimated](https://docs.swmansion.com/react-native-reanimated/docs/fundamentals/getting-started/) and [react-native-gesture-handler](https://docs.swmansion.com/react-native-gesture-handler/docs/fundamentals/installation).
-
-### Portal Provider Setup (Optional)
-
-The `MenuModalPortalProvider` is **optional**. The menu modal works out of the box without it by falling back to React Native's `Modal` component. However, the portal provider offers better control and rendering flexibility.
-
-**Quick Start (No Provider Needed):**
+## Quick start
 
 ```tsx
 import { MenuModal } from '@shaquillehinds/react-native-menu-modal';
+import { Text } from 'react-native';
 
-// Works immediately - uses React Native Modal as fallback
-export default function App() {
+export function RowMenu() {
   return (
     <MenuModal
-      backgroundColor="#1a1a1a"
+      backgroundColor="#ffffff"
       options={[
-        { title: 'Option 1', onOptionPress: () => console.log('1') },
-        { title: 'Option 2', onOptionPress: () => console.log('2') },
+        { id: 'edit', title: 'Edit', onOptionPress: () => console.log('edit') },
+        {
+          id: 'share',
+          title: 'Share',
+          onOptionPress: () => console.log('share'),
+        },
+        {
+          id: 'delete',
+          title: 'Delete',
+          subTitle: 'Cannot be undone',
+          onOptionPress: () => console.log('delete'),
+        },
       ]}
     >
       <Text>Press me</Text>
@@ -89,802 +118,668 @@ export default function App() {
 }
 ```
 
-**With Portal Provider (Recommended for Better Control):**
+`backgroundColor` and `options` are required. `MenuModal` is available as a named
+export and as the default export.
 
-If you want more control over rendering layers, add the provider at the root of your application:
+## How it is built
 
-```tsx
-import { MenuModalPortalProvider } from '@shaquillehinds/react-native-menu-modal';
-
-export default function App() {
-  return (
-    <MenuModalPortalProvider>{/* Your app content */}</MenuModalPortalProvider>
-  );
-}
-```
-
-**For Expo Router:**
+`MenuModal` renders a fragment with two siblings:
 
 ```tsx
-// app/_layout.tsx
-import { MenuModalPortalProvider } from '@shaquillehinds/react-native-menu-modal';
-import { Stack } from 'expo-router';
-
-export default function RootLayout() {
-  return (
-    <MenuModalPortalProvider>
-      <Stack />
-    </MenuModalPortalProvider>
-  );
-}
+<>
+  <Press disableAnimation stopPropagation onPress|onLongPress={open}>
+    {children}
+  </Press>
+  <SpotModal pageX pageY showModal setShowModal disableNativeModal disablePortal>
+    <Layout padding={[2, 5]} {...restProps} style={[containerStyle, restProps.style]}>
+      {options.map(renderOption)}
+    </Layout>
+  </SpotModal>
+</>
 ```
 
-**For React Navigation:**
+Three things follow from this shape, and most of the traps in this package come
+from them:
 
-```tsx
-import { NavigationContainer } from '@react-navigation/native';
-import { MenuModalPortalProvider } from '@shaquillehinds/react-native-menu-modal';
+1. Every prop you pass to `MenuModal` beyond the named ones goes to the inner
+   `Layout`, which is the menu container. Nothing styles the trigger wrapper.
+2. Open state is internal (`useState`). There is no `visible` prop. Outside
+   control goes through [`refMenuModal`](#imperative-control).
+3. The coordinates passed to `SpotModal` are the `pageX` / `pageY` of the touch.
+   The menu is placed relative to the finger, not to the trigger's bounds.
 
-export default function App() {
-  return (
-    <MenuModalPortalProvider>
-      <NavigationContainer>{/* Your navigators */}</NavigationContainer>
-    </MenuModalPortalProvider>
-  );
-}
+## Options
+
+Each entry in `options` is a `MenuOption`:
+
+```ts
+type MenuOption = {
+  title: string;
+  id?: string;
+  subTitle?: string;
+  leftComponent?: React.ReactNode;
+  rightComponent?: React.ReactNode;
+  titleProps?: MenuOptionTitleTextProps;
+  subTitleProps?: MenuOptionBodyTextProps;
+  onOptionPress?: (info: MenuOptionPressInfo) => void | Promise<void>;
+  onOptionLongPress?: (info: MenuOptionPressInfo) => void | Promise<void>;
+  disableDismissOnOptionPress?: boolean;
+} & LayoutProps;
 ```
 
-> **Note:** When using the portal provider, it should be placed as high as possible in your component tree, typically wrapping your navigation or root component.
+**Handlers.** The handler argument is `MenuOptionPressInfo`:
 
-## Usage
-
-### Basic Example
-
-```tsx
-import { MenuModal } from '@shaquillehinds/react-native-menu-modal';
-import { Text, View } from 'react-native';
-
-export default function App() {
-  return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-      <MenuModal
-        backgroundColor="#1a1a1a"
-        options={[
-          {
-            id: 'edit',
-            title: 'Edit',
-            onOptionPress: ({ title }) => console.log(`${title} pressed`),
-          },
-          {
-            id: 'share',
-            title: 'Share',
-            onOptionPress: () => console.log('Share pressed'),
-          },
-          {
-            id: 'delete',
-            title: 'Delete',
-            subTitle: 'Cannot be undone',
-            onOptionPress: () => console.log('Delete pressed'),
-          },
-        ]}
-      >
-        <Text>Press me for menu</Text>
-      </MenuModal>
-    </View>
-  );
-}
-```
-
-### Long Press Activation
-
-```tsx
-<MenuModal
-  backgroundColor="#1a1a1a"
-  activateOn="long-press"
-  options={[
-    {
-      title: 'Copy',
-      onOptionPress: () => console.log('Copied!'),
-    },
-    {
-      title: 'Paste',
-      onOptionPress: () => console.log('Pasted!'),
-    },
-  ]}
->
-  <Text>Long press me</Text>
-</MenuModal>
-```
-
-### With Icons and Custom Components
-
-```tsx
-import { Feather } from '@expo/vector-icons';
-
-<MenuModal
-  backgroundColor="#ffffff"
-  options={[
-    {
-      id: 'download',
-      title: 'Download',
-      subTitle: 'Save to device',
-      leftComponent: (
-        <Feather
-          name="download"
-          size={20}
-          color="#000"
-          style={{ marginRight: 12 }}
-        />
-      ),
-      onOptionPress: () => console.log('Download'),
-    },
-    {
-      id: 'star',
-      title: 'Add to Favorites',
-      leftComponent: (
-        <Feather
-          name="star"
-          size={20}
-          color="#FFD700"
-          style={{ marginRight: 12 }}
-        />
-      ),
-      rightComponent: (
-        <Text style={{ marginLeft: 'auto', color: '#888' }}>⌘F</Text>
-      ),
-      onOptionPress: () => console.log('Favorited'),
-    },
-  ]}
->
-  <Text>Open Menu</Text>
-</MenuModal>;
-```
-
-### Keeping Menu Open After Selection
-
-```tsx
-<MenuModal
-  backgroundColor="#2a2a2a"
-  disableDismissOnPress
-  options={[
-    {
-      title: 'Option 1',
-      disableDismissOnOptionPress: true,
-      onOptionPress: ({ dismiss }) => {
-        console.log('Do something...');
-        // Manually dismiss when ready
-        setTimeout(() => dismiss(), 1000);
-      },
-    },
-    {
-      title: 'Option 2',
-      onOptionPress: () => console.log('Auto dismisses'),
-    },
-  ]}
->
-  <Text>Options</Text>
-</MenuModal>
-```
-
-### Imperative Control with Ref
-
-```tsx
-import { useRef } from 'react';
-import type { MenuModalRef } from '@shaquillehinds/react-native-menu-modal';
-
-function MyComponent() {
-  const menuRef = useRef<MenuModalRef>(null);
-
-  const openMenu = () => {
-    // Open menu at specific coordinates
-    menuRef.current?.open({ pageX: 100, pageY: 200 });
-  };
-
-  const closeMenu = () => {
-    menuRef.current?.close();
-  };
-
-  return (
-    <>
-      <Button title="Open Menu" onPress={openMenu} />
-      <MenuModal
-        refMenuModal={menuRef}
-        backgroundColor="#1a1a1a"
-        options={[
-          {
-            title: 'Close',
-            onOptionPress: closeMenu,
-          },
-        ]}
-      >
-        <Text>Child (won't trigger menu, use ref instead)</Text>
-      </MenuModal>
-    </>
-  );
-}
-```
-
-### Scrollable Menu
-
-```tsx
-<MenuModal
-  backgroundColor="#ffffff"
-  scrollable
-  maxHeight={300}
-  options={Array.from({ length: 20 }, (_, i) => ({
-    id: `option-${i}`,
-    title: `Option ${i + 1}`,
-    subTitle: `Description for option ${i + 1}`,
-    onOptionPress: ({ title }) => console.log(title),
-  }))}
->
-  <Text>Many Options</Text>
-</MenuModal>
-```
-
-### Custom Styling
-
-```tsx
-<MenuModal
-  backgroundColor="#1e1e1e"
-  padding={[10, 15]}
-  borderRadius={20}
-  separatorStyle={{
-    backgroundColor: '#444',
-    height: 2,
-    marginVertical: 8,
-  }}
-  options={[
-    {
-      title: 'Custom Styled',
-      subTitle: 'With custom padding',
-      padding={[12, 16]},
-      titleProps: {
-        fontSize: 'titleL',
-        customColor: '#ffffff',
-      },
-      subTitleProps: {
-        fontSize: 'bodyS',
-        customColor: '#999999',
-      },
-      onOptionPress: () => console.log('Styled!'),
-    },
-  ]}
->
-  <Text>Styled Menu</Text>
-</MenuModal>
-```
-
-### Using Native Modal or Portal
-
-```tsx
-// Use native modal (default behavior via SpotModal)
-<MenuModal
-  backgroundColor="#ffffff"
-  disableNativeModal={false}
-  options={[...]}
->
-  <Text>Native Modal</Text>
-</MenuModal>
-
-// Disable portal rendering (renders inline)
-<MenuModal
-  backgroundColor="#ffffff"
-  disablePortal={true}
-  options={[...]}
->
-  <Text>Inline Modal</Text>
-</MenuModal>
-```
-
-## API Reference
-
-### MenuModal Props
-
-| Prop                    | Type                                           | Default      | Description                                                                                        |
-| ----------------------- | ---------------------------------------------- | ------------ | -------------------------------------------------------------------------------------------------- |
-| `children`              | `ReactNode`                                    | **required** | The component that triggers the menu                                                               |
-| `options`               | `MenuOption[]`                                 | **required** | Array of menu options                                                                              |
-| `backgroundColor`       | `string`                                       | **required** | Background color of the menu                                                                       |
-| `activateOn`            | `'press' \| 'long-press'`                      | `'press'`    | How to trigger the menu                                                                            |
-| `onPress`               | `() => void \| Promise<void>`                  | `undefined`  | Callback when trigger is pressed                                                                   |
-| `onLongPress`           | `() => void \| Promise<void>`                  | `undefined`  | Callback when trigger is long-pressed                                                              |
-| `separatorStyle`        | `ViewStyle`                                    | `undefined`  | Custom style for option separators                                                                 |
-| `disableDismissOnPress` | `boolean`                                      | `false`      | Prevent menu from dismissing on option press                                                       |
-| `disablePortal`         | `boolean`                                      | `false`      | Disable portal rendering (even if provider exists). Falls back to native modal or inline rendering |
-| `disableNativeModal`    | `boolean`                                      | `false`      | Disable native Modal component. Only use portal (if provider exists) or inline rendering           |
-| `refMenuModal`          | `React.MutableRefObject<MenuModalRef \| null>` | `undefined`  | Ref for imperative control                                                                         |
-| `scrollable`            | `boolean`                                      | `false`      | Enable scrolling for long menus                                                                    |
-| `maxHeight`             | `number`                                       | `undefined`  | Maximum height when scrollable                                                                     |
-| `padding`               | `number \| [number, number]`                   | `[2, 5]`     | Menu padding                                                                                       |
-| `borderRadius`          | `number`                                       | `15`         | Menu border radius                                                                                 |
-| `...LayoutProps`        | `LayoutProps`                                  | -            | Additional layout props from `@shaquillehinds/react-native-essentials`                             |
-
-### MenuOption Interface
-
-| Property                      | Type                                              | Description                                       |
-| ----------------------------- | ------------------------------------------------- | ------------------------------------------------- |
-| `id`                          | `string`                                          | Unique identifier for the option                  |
-| `title`                       | `string`                                          | **required** - Main text of the option            |
-| `subTitle`                    | `string`                                          | Optional subtitle text                            |
-| `leftComponent`               | `ReactNode`                                       | Component to render on the left (e.g., icon)      |
-| `rightComponent`              | `ReactNode`                                       | Component to render on the right (e.g., shortcut) |
-| `onOptionPress`               | `(info: MenuOptionInfo) => void \| Promise<void>` | Handler for press events                          |
-| `onOptionLongPress`           | `(info: MenuOptionInfo) => void \| Promise<void>` | Handler for long-press events                     |
-| `disableDismissOnOptionPress` | `boolean`                                         | Prevent dismissal when this option is pressed     |
-| `titleProps`                  | `MenuOptionTitleTextProps`                        | Custom props for title text                       |
-| `subTitleProps`               | `MenuOptionBodyTextProps`                         | Custom props for subtitle text                    |
-| `...LayoutProps`              | `LayoutProps`                                     | Additional layout props for the option container  |
-
-### MenuOptionInfo
-
-The callback parameter passed to `onOptionPress` and `onOptionLongPress`:
-
-```typescript
-{
+```ts
+type MenuOptionPressInfo = {
   id?: string;
   title: string;
   subTitle?: string;
   index: number;
   dismiss: () => void;
+};
+```
+
+Use it to type standalone handlers:
+
+```ts
+import type { MenuOptionPressInfo } from '@shaquillehinds/react-native-menu-modal';
+
+const handleEdit = ({ id, dismiss }: MenuOptionPressInfo) => {};
+```
+
+`MenuOptionInfo` is the smaller `{ id?, title, subTitle? }` shape without
+`index` and `dismiss`.
+
+**An option without a handler is inert.** If `onOptionPress` is missing, the
+row's `onPress` is `undefined`. Pressing it does nothing and does not close the
+menu. The same applies to `onOptionLongPress`. There is no `disabled` prop. To
+hide an option, leave it out of the array.
+
+**Keys.** The React key for each row is `id`. When `id` is missing or empty, the
+key falls back to the title plus the index. That fallback is safe for static
+menus. For options generated from data, set a stable `id` so rows keep their
+identity when the list changes.
+
+**Layout.** Each row is a `Layout` with `flexDirection="row"` and `center` as
+defaults. Any other key on the option object is forwarded to that `Layout`, so
+an option accepts `padding`, `style` and the rest of `LayoutProps`. Inside the
+row the order is `leftComponent`, a `View` holding the title and subtitle, then
+`rightComponent`. There is no gap between them. Add margins to the components
+you pass in.
+
+Rows have no padding of their own. The space you see between rows is the
+separator's vertical margin, and that margin does not respond to touches. Add
+per-option `padding` if the touch target feels small.
+
+**Subtitle.** Rendered only when `subTitle` is truthy.
+
+## Dismissing
+
+When an option with a handler is pressed, this runs:
+
+```ts
+const keepOpen = disableDismissOnOptionPress ?? disableDismissOnPress ?? false;
+if (!keepOpen) setShow(false);
+handler({ index, title, subTitle, id, dismiss });
+```
+
+`disableDismissOnPress` on the menu is the default for every option.
+`disableDismissOnOptionPress` on an option overrides it in either direction.
+
+| `disableDismissOnPress` on the menu | `disableDismissOnOptionPress` on the option | Result                             |
+| ----------------------------------- | ------------------------------------------- | ---------------------------------- |
+| unset                               | unset                                       | Menu closes, then the handler runs |
+| unset                               | `true`                                      | Menu stays open                    |
+| `true`                              | unset                                       | Menu stays open                    |
+| `true`                              | `true`                                      | Menu stays open                    |
+| `true`                              | `false`                                     | Menu closes, then the handler runs |
+
+Points to keep in mind:
+
+- When the menu auto-dismisses, the close is requested before your handler is
+  called. Calling `dismiss()` there has no further effect.
+- When the menu stays open, the handler is responsible for calling `dismiss()`.
+- The handler's return value is ignored. Promises are not awaited and rejections
+  are not caught. Handle errors inside the handler.
+- `onOptionLongPress` follows the same logic, and `disableDismissOnOptionPress`
+  applies to it too.
+- Pressing outside the menu is handled by `SpotModal` through `setShowModal`.
+  `MenuModal` exposes no callback for it.
+
+To keep the menu open while async work runs:
+
+```tsx
+{
+  id: 'save',
+  title: 'Save',
+  disableDismissOnOptionPress: true,
+  onOptionPress: async ({ dismiss }) => {
+    try {
+      await saveData();
+    } catch (e) {
+      reportError(e);
+    } finally {
+      dismiss();
+    }
+  },
 }
 ```
 
-### MenuModalRef Methods
+## Activation and trigger callbacks
 
-| Method  | Parameters                         | Description                            |
-| ------- | ---------------------------------- | -------------------------------------- |
-| `open`  | `{ pageX: number, pageY: number }` | Opens the menu at specific coordinates |
-| `close` | -                                  | Closes the menu                        |
+`activateOn` is `'press'` (default) or `'long-press'`. Only the matching handler
+is attached to the trigger:
 
-### Text Styling Props
+| `activateOn`   | `onPress` prop              | `onLongPress` prop          |
+| -------------- | --------------------------- | --------------------------- |
+| `'press'`      | Called, then the menu opens | Never called                |
+| `'long-press'` | Never called                | Called, then the menu opens |
 
-#### MenuOptionTitleTextProps
-
-Extends `BaseTextProps` from `@shaquillehinds/react-native-essentials` with:
-
-- `fontSize?: 'titleS' | 'titleL'`
-
-#### MenuOptionBodyTextProps
-
-Extends `BaseTextProps` from `@shaquillehinds/react-native-essentials` with:
-
-- `fontSize?: 'bodyS' | 'bodyL'`
-
-## Advanced Usage
-
-### Using Portal Hooks
-
-The package exports portal utilities from `@shaquillehinds/react-native-spot-modal` for advanced use cases:
+Both callbacks take no arguments and are not awaited. The menu opens immediately
+after the callback is invoked. A callback cannot prevent the menu from opening.
 
 ```tsx
+<MenuModal
+  activateOn="long-press"
+  onLongPress={() => Haptics.impactAsync()}
+  backgroundColor="#1a1a1a"
+  options={options}
+>
+  <MessageBubble />
+</MenuModal>
+```
+
+The long-press duration is defined by essentials' `Press`.
+
+## The trigger
+
+`children` is wrapped in essentials' `Press` with `disableAnimation` and
+`stopPropagation`.
+
+- The wrapper has no style prop. `style`, `padding`, `width`, `flex` and every
+  other layout prop on `MenuModal` go to the menu container. Size and position
+  the trigger with a parent `View` or inside the child.
+- The wrapper sizes to its content. A child with `flex: 1` has no flex parent to
+  grow into. Give the child explicit dimensions.
+- There is no press feedback, because `disableAnimation` is set.
+- Use a non-interactive child such as `Text`, `View` or an icon. A `Button` or
+  `Pressable` child handles the touch itself, and the menu may not open.
+- `MenuModal` returns a fragment. Inside a parent that uses `gap` or
+  `justifyContent: 'space-between'`, wrap `MenuModal` in a `View` so the
+  `SpotModal` sibling is not counted as a layout child.
+
+## Imperative control
+
+Pass a ref through `refMenuModal` to open and close the menu from outside.
+
+```tsx
+import { useRef } from 'react';
 import {
-  useMenuModalPortal,
-  useMenuModalPortalComponent,
-  type PortalItem,
+  MenuModal,
+  type MenuModalRef,
 } from '@shaquillehinds/react-native-menu-modal';
 
-function MyComponent() {
-  // Access the portal API directly
-  const portal = useMenuModalPortal();
-
-  // Add a component to the portal
-  const addToPortal = () => {
-    const portalItem: PortalItem = {
-      id: 'my-custom-overlay',
-      component: <MyCustomOverlay />,
-    };
-    portal.add(portalItem);
-  };
-
-  // Remove from portal
-  const removeFromPortal = () => {
-    portal.remove('my-custom-overlay');
-  };
+function Toolbar() {
+  const menuRef = useRef<MenuModalRef | null>(null);
 
   return (
-    <View>
-      <Button title="Show Overlay" onPress={addToPortal} />
-      <Button title="Hide Overlay" onPress={removeFromPortal} />
+    <>
+      <Pressable
+        onPress={(e) =>
+          menuRef.current?.open({
+            pageX: e.nativeEvent.pageX,
+            pageY: e.nativeEvent.pageY,
+          })
+        }
+      >
+        <Text>More</Text>
+      </Pressable>
+
+      <MenuModal
+        refMenuModal={menuRef}
+        backgroundColor="#ffffff"
+        options={options}
+      />
+    </>
+  );
+}
+```
+
+| Method                   | Behaviour                                                   |
+| ------------------------ | ----------------------------------------------------------- |
+| `open({ pageX, pageY })` | Opens the menu at those page coordinates. Both are required |
+| `close()`                | Closes the menu                                             |
+
+- The prop is `refMenuModal`. `MenuModal` is a function component without
+  `forwardRef`, so `ref` does nothing.
+- `open()` does not call the `onPress` or `onLongPress` props.
+- Supplying a ref does not disable the trigger. If `MenuModal` has children, a
+  press on them still opens the menu. Render it without children for a menu that
+  only opens from the ref.
+- `ref.current` is `null` before mount. Call through `?.`.
+- To anchor the menu to a view instead of a touch, measure the view with
+  `measureInWindow` and pass the result as `pageX` / `pageY`.
+
+## Styling
+
+### Menu container
+
+```tsx
+<Layout padding={[2, 5]} {...props} style={[containerStyle, props.style]} />
+```
+
+`containerStyle` is
+`{ borderRadius: 15, backgroundColor, overflow: scrollable ? 'hidden' : undefined }`.
+
+| What                  | How to change it                 | Why                                            |
+| --------------------- | -------------------------------- | ---------------------------------------------- |
+| Padding               | `padding` prop                   | The default sits before the prop spread        |
+| Border radius         | `style={{ borderRadius: 20 }}`   | `style` is last in the array and wins          |
+| Background            | `backgroundColor` prop           | Required. `style.backgroundColor` overrides it |
+| Clipping              | `style={{ overflow: 'hidden' }}` | Only set automatically when `scrollable`       |
+| Width, shadow, border | `style` or `LayoutProps`         |                                                |
+
+Spacing values on `Layout` use essentials' screen-relative units. The default
+`[2, 5]` is in those units. Check the essentials docs before passing numbers
+sized for pixels.
+
+`backgroundColor` does not affect text or separator colours. For a dark menu,
+set `titleProps.customColor` on each option.
+
+If options have their own background colour and the menu is not scrollable, add
+`overflow: 'hidden'` so the rows respect the rounded corners.
+
+### Text
+
+| Element  | Rendered as                                                        | Defaults from this package      |
+| -------- | ------------------------------------------------------------------ | ------------------------------- |
+| Title    | `<Title {...titleProps}>`                                          | None                            |
+| Subtitle | `<Body customColor="#888888" fontSize="bodyL" {...subTitleProps}>` | Grey, `bodyL`. Both overridable |
+
+`titleProps.fontSize` accepts `'titleS' | 'titleL'`. `subTitleProps.fontSize`
+accepts `'bodyS' | 'bodyL'`. Everything else comes from essentials'
+`BaseTextProps`.
+
+### Separators
+
+A separator is drawn between options and never after the last one:
+
+```ts
+[
+  {
+    height: 1,
+    width: '100%',
+    backgroundColor: '#888888' + hexOpacity(0.5),
+    marginVertical: relativeY(2),
+  },
+  separatorStyle,
+];
+```
+
+`separatorStyle` is merged last, so any key you pass wins. The default margin is
+screen-relative and recalculates with orientation. A numeric override is raw
+points.
+
+To remove separators:
+
+```tsx
+separatorStyle={{ height: 0, marginVertical: 0 }}
+```
+
+Then give each option `padding` so rows still have spacing.
+
+## Scrollable menus
+
+`scrollable` and the props that go with it come from essentials' `LayoutProps`.
+`MenuModal` forwards them and adds `overflow: 'hidden'` to the container when
+`scrollable` is truthy.
+
+```tsx
+<MenuModal
+  backgroundColor="#ffffff"
+  scrollable
+  style={{ maxHeight: 300 }}
+  options={items.map((item) => ({
+    id: item.id,
+    title: item.name,
+    onOptionPress: () => select(item),
+  }))}
+>
+  <Text>Choose</Text>
+</MenuModal>
+```
+
+Whether `LayoutProps` has its own `maxHeight` prop could not be checked from
+this package's source, so the example above uses `style`. If the height cap does not apply in scrollable mode,
+check how essentials' `Layout` routes `style` when `scrollable` is set.
+
+`MenuModalProps` is generic over `Scrollable` so that `LayoutProps<Scrollable>`
+can expose scroll-specific props. See the essentials docs for that set.
+
+## Rendering modes
+
+`disablePortal` and `disableNativeModal` are passed straight to `SpotModal`.
+`MenuModal` adds no logic of its own. As described by spot-modal:
+
+| Flags                  | Rendering                          |
+| ---------------------- | ---------------------------------- |
+| none, provider mounted | Portal layer                       |
+| none, no provider      | React Native `Modal`               |
+| `disablePortal`        | Skips the portal                   |
+| `disableNativeModal`   | Skips the native `Modal`           |
+| both                   | Inline, inside the parent's bounds |
+
+This table was not verified against spot-modal's source for this document. Confirm in the spot-modal docs before
+depending on a specific fallback.
+
+## Portal re-exports
+
+| Export here                   | Original in spot-modal        |
+| ----------------------------- | ----------------------------- |
+| `MenuModalPortalProvider`     | `SpotModalPortalProvider`     |
+| `useMenuModalPortal`          | `useSpotModalPortal`          |
+| `useMenuModalPortalComponent` | `useSpotModalPortalComponent` |
+| `PortalItem` (type)           | `PortalItem`                  |
+
+These are aliases with no added behaviour. For their signatures, read the
+spot-modal documentation.
+
+## API reference
+
+### Exports
+
+| Export                        | Kind                         |
+| ----------------------------- | ---------------------------- |
+| `MenuModal`                   | Component. Named and default |
+| `MenuModalPortalProvider`     | Component                    |
+| `useMenuModalPortal`          | Hook                         |
+| `useMenuModalPortalComponent` | Hook                         |
+| `MenuModalProps<Scrollable>`  | Type                         |
+| `MenuModalRef`                | Type                         |
+| `MenuOption`                  | Type                         |
+| `MenuOptionInfo`              | Type                         |
+| `MenuOptionPressInfo`         | Type                         |
+| `MenuOptionTitleTextProps`    | Type                         |
+| `MenuOptionBodyTextProps`     | Type                         |
+| `PortalItem`                  | Type                         |
+
+### `MenuModal` props
+
+| Prop                         | Type                                           | Default   | Description                                                                         |
+| ---------------------------- | ---------------------------------------------- | --------- | ----------------------------------------------------------------------------------- |
+| `options`                    | `MenuOption[]`                                 | required  | Menu rows                                                                           |
+| `backgroundColor`            | `string`                                       | required  | Menu container colour                                                               |
+| `children`                   | `ReactNode`                                    |           | The trigger                                                                         |
+| `activateOn`                 | `'press' \| 'long-press'`                      | `'press'` | Gesture that opens the menu                                                         |
+| `onPress`                    | `() => void \| Promise<void>`                  |           | Called before opening. Only with `activateOn="press"`                               |
+| `onLongPress`                | `() => void \| Promise<void>`                  |           | Called before opening. Only with `activateOn="long-press"`                          |
+| `disableDismissOnPress`      | `boolean`                                      |           | Default for all options. An option-level `disableDismissOnOptionPress` overrides it |
+| `separatorStyle`             | `ViewStyle`                                    |           | Merged over the default separator style                                             |
+| `disablePortal`              | `boolean`                                      |           | Forwarded to `SpotModal`                                                            |
+| `disableNativeModal`         | `boolean`                                      |           | Forwarded to `SpotModal`                                                            |
+| `refMenuModal`               | `React.MutableRefObject<MenuModalRef \| null>` |           | Imperative `open` / `close`. See [Imperative control](#imperative-control)          |
+| `padding`                    | `LayoutProps['padding']`                       | `[2, 5]`  | Menu container padding                                                              |
+| `style`                      | `LayoutProps['style']`                         |           | Menu container style. Overrides radius, colour, overflow                            |
+| `scrollable`                 | `boolean`                                      |           | Scrollable container. Adds `overflow: 'hidden'`                                     |
+| `...LayoutProps<Scrollable>` |                                                |           | Forwarded to the menu container                                                     |
+
+### `MenuOption`
+
+| Key                           | Type                                                   | Description                                                                                        |
+| ----------------------------- | ------------------------------------------------------ | -------------------------------------------------------------------------------------------------- |
+| `title`                       | `string`                                               | Required                                                                                           |
+| `id`                          | `string`                                               | React key and identifier returned to handlers. Falls back to title plus index                      |
+| `subTitle`                    | `string`                                               | Second line. Hidden when falsy                                                                     |
+| `leftComponent`               | `ReactNode`                                            | Rendered before the text                                                                           |
+| `rightComponent`              | `ReactNode`                                            | Rendered after the text                                                                            |
+| `onOptionPress`               | `(info: MenuOptionPressInfo) => void \| Promise<void>` | Press handler. Without it the row ignores presses                                                  |
+| `onOptionLongPress`           | `(info: MenuOptionPressInfo) => void \| Promise<void>` | Long-press handler                                                                                 |
+| `disableDismissOnOptionPress` | `boolean`                                              | `true` keeps the menu open, `false` closes it. Overrides the menu-level flag. Press and long-press |
+| `titleProps`                  | `MenuOptionTitleTextProps`                             | Props for the title                                                                                |
+| `subTitleProps`               | `MenuOptionBodyTextProps`                              | Props for the subtitle                                                                             |
+| `...LayoutProps`              |                                                        | Forwarded to the row. Defaults: `flexDirection="row"`, `center`                                    |
+
+### `MenuOptionInfo` and `MenuOptionPressInfo`
+
+```ts
+type MenuOptionInfo = { id?: string; title: string; subTitle?: string };
+
+type MenuOptionPressInfo = MenuOptionInfo & {
+  index: number;
+  dismiss: () => void;
+};
+```
+
+### `MenuModalRef`
+
+```ts
+type MenuModalRef = {
+  open: (props: { pageX: number; pageY: number }) => void;
+  close: () => void;
+};
+```
+
+See [Imperative control](#imperative-control).
+
+## Recipes
+
+### Overflow menu on a list row
+
+```tsx
+function FileRow({ file }: { file: File }) {
+  return (
+    <View style={styles.row}>
+      <Text style={styles.name}>{file.name}</Text>
+      <MenuModal
+        backgroundColor="#ffffff"
+        options={[
+          { id: 'rename', title: 'Rename', onOptionPress: () => rename(file) },
+          { id: 'delete', title: 'Delete', onOptionPress: () => remove(file) },
+        ]}
+      >
+        <View style={styles.iconHitArea}>
+          <Feather name="more-vertical" size={20} />
+        </View>
+      </MenuModal>
     </View>
   );
 }
 ```
 
-**Using `useMenuModalPortalComponent` for Reusable Portal Components:**
+The hit area is sized by the child `View`, because the trigger wrapper cannot be
+styled.
 
-```tsx
-import { useMenuModalPortalComponent } from '@shaquillehinds/react-native-menu-modal';
-
-function MyPortalComponent() {
-  // Automatically manages adding/removing from portal
-  useMenuModalPortalComponent({
-    id: 'notification-toast',
-    component: (
-      <View style={styles.toast}>
-        <Text>This is rendered in the portal!</Text>
-      </View>
-    ),
-  });
-
-  return null; // This component doesn't render anything directly
-}
-
-// Use it anywhere in your app
-function App() {
-  const [showToast, setShowToast] = useState(false);
-
-  return (
-    <MenuModalPortalProvider>
-      {showToast && <MyPortalComponent />}
-      <Button title="Show Toast" onPress={() => setShowToast(true)} />
-    </MenuModalPortalProvider>
-  );
-}
-```
-
-> **Note:** These hooks are useful for custom overlay components or when you need more control over portal rendering. For most menu use cases, the standard `MenuModal` component handles portal management automatically.
-
-### Dynamic Options
-
-```tsx
-const [options, setOptions] = useState([
-  { title: 'Option 1', id: '1', onOptionPress: () => console.log('1') },
-  { title: 'Option 2', id: '2', onOptionPress: () => console.log('2') },
-]);
-
-const addOption = () => {
-  setOptions((prev) => [
-    ...prev,
-    {
-      title: `Option ${prev.length + 1}`,
-      id: `${prev.length + 1}`,
-      onOptionPress: () => console.log(prev.length + 1),
-    },
-  ]);
-};
-
-return (
-  <>
-    <Button title="Add Option" onPress={addOption} />
-    <MenuModal backgroundColor="#1a1a1a" options={options}>
-      <Text>Dynamic Menu</Text>
-    </MenuModal>
-  </>
-);
-```
-
-### Async Operations
+### Long-press on a message
 
 ```tsx
 <MenuModal
-  backgroundColor="#2a2a2a"
+  activateOn="long-press"
+  onLongPress={() => Haptics.selectionAsync()}
+  backgroundColor="#1a1a1a"
   options={[
     {
-      title: 'Save',
-      onOptionPress: async ({ dismiss }) => {
-        // Perform async operation
-        await saveData();
-        // Dismiss after completion
-        dismiss();
-      },
+      id: 'copy',
+      title: 'Copy',
+      titleProps: { customColor: '#fff' },
+      onOptionPress: copy,
+    },
+    {
+      id: 'reply',
+      title: 'Reply',
+      titleProps: { customColor: '#fff' },
+      onOptionPress: reply,
     },
   ]}
 >
-  <Text>Save Menu</Text>
+  <MessageBubble message={message} />
 </MenuModal>
 ```
 
-### Conditional Options
+### Icons and a trailing label
 
 ```tsx
-const isAdmin = true;
+{
+  id: 'favorite',
+  title: 'Add to Favorites',
+  leftComponent: <Feather name="star" size={20} style={{ marginRight: 12 }} />,
+  rightComponent: <Text style={{ marginLeft: 16, color: '#888' }}>⌘F</Text>,
+  onOptionPress: favorite,
+}
+```
 
+### Toggle list that stays open
+
+```tsx
 <MenuModal
   backgroundColor="#ffffff"
+  disableDismissOnPress
   options={[
+    ...filters.map((f) => ({
+      id: f.key,
+      title: f.label,
+      rightComponent: active[f.key] ? <Check /> : null,
+      onOptionPress: () => toggle(f.key),
+    })),
     {
-      title: 'View',
-      onOptionPress: () => console.log('View'),
-    },
-    ...(isAdmin
-      ? [
-          {
-            title: 'Edit',
-            onOptionPress: () => console.log('Edit'),
-          },
-          {
-            title: 'Delete',
-            onOptionPress: () => console.log('Delete'),
-          },
-        ]
-      : []),
-  ]}
->
-  <Text>Conditional Menu</Text>
-</MenuModal>;
-```
-
-### Nested Information
-
-```tsx
-<MenuModal
-  backgroundColor="#1a1a1a"
-  options={[
-    {
-      title: 'File Size',
-      subTitle: '2.4 MB',
-      leftComponent: <Feather name="file" size={18} color="#888" />,
-      rightComponent: <Text style={{ color: '#666', fontSize: 12 }}>PDF</Text>,
-      onOptionPress: () => console.log('File info'),
-    },
-    {
-      title: 'Last Modified',
-      subTitle: 'December 10, 2024',
-      leftComponent: <Feather name="clock" size={18} color="#888" />,
-      onOptionPress: () => console.log('Date info'),
+      id: 'done',
+      title: 'Done',
+      disableDismissOnOptionPress: false,
+      onOptionPress: applyFilters,
     },
   ]}
 >
-  <Text>Document Info</Text>
+  <Text>Filters</Text>
 </MenuModal>
 ```
 
-## Tips & Best Practices
+The menu-level flag keeps every toggle open. `Done` opts back in with an explicit
+`false`.
 
-### Performance
-
-- Use `id` prop on options for optimal React rendering
-- Memoize option handlers if they're complex
-- Consider using `disableDismissOnPress` for multi-step operations
+### Close the menu when the screen loses focus
 
 ```tsx
-const handleEdit = useCallback(({ title, dismiss }) => {
-  console.log(`Editing ${title}`);
-  dismiss();
-}, []);
+const menuRef = useRef<MenuModalRef | null>(null);
 
-const options = useMemo(
-  () => [{ id: 'edit', title: 'Edit', onOptionPress: handleEdit }],
-  [handleEdit]
-);
-```
+useFocusEffect(useCallback(() => () => menuRef.current?.close(), []));
 
-### Accessibility
-
-- Always provide descriptive titles
-- Use subtitles for additional context
-- Consider adding icons for visual clarity
-- Test with screen readers
-
-### Styling
-
-- Use consistent `backgroundColor` across your app
-- Match your app's design system with `titleProps` and `subTitleProps`
-- Customize `separatorStyle` to match your theme
-- Consider dark/light mode support
-
-```tsx
-const isDark = useColorScheme() === 'dark';
-
-<MenuModal
-  backgroundColor={isDark ? '#1a1a1a' : '#ffffff'}
-  options={options.map((opt) => ({
-    ...opt,
-    titleProps: {
-      customColor: isDark ? '#ffffff' : '#000000',
-    },
-  }))}
->
-  <Text>Theme-aware Menu</Text>
+<MenuModal refMenuModal={menuRef} backgroundColor="#ffffff" options={options}>
+  <Text>Options</Text>
 </MenuModal>;
 ```
 
-### Rendering Modes & Portal Usage
-
-The menu modal supports multiple rendering modes with automatic fallback:
-
-**Default Behavior (Automatic Fallback Chain):**
-
-1. **With Portal Provider** → Uses portal layer (best option)
-2. **Without Portal Provider** → Falls back to React Native's `Modal` component
-3. Both work perfectly fine out of the box!
+### Conditional options
 
 ```tsx
-// Works without any provider - uses React Native Modal
-<MenuModal
-  backgroundColor="#1a1a1a"
-  options={[...]}
->
-  <Text>Works Immediately!</Text>
-</MenuModal>
-
-// With provider - uses portal layer
-<MenuModalPortalProvider>
-  <MenuModal
-    backgroundColor="#1a1a1a"
-    options={[...]}
-  >
-    <Text>Uses Portal Layer</Text>
-  </MenuModal>
-</MenuModalPortalProvider>
+options={[
+  { id: 'view', title: 'View', onOptionPress: view },
+  ...(isAdmin ? [{ id: 'delete', title: 'Delete', onOptionPress: remove }] : []),
+]}
 ```
 
-**Disabling Native Modal (forces portal or inline):**
+### Theme-aware text
 
 ```tsx
-// If you have a portal provider but want to disable the native modal fallback
-<MenuModal
-  backgroundColor="#1a1a1a"
-  disableNativeModal={true}
-  options={[...]}
->
-  <Text>Portal Only (no native modal fallback)</Text>
-</MenuModal>
+const textColor = isDark ? '#ffffff' : '#000000';
+
+options={baseOptions.map((opt) => ({
+  ...opt,
+  titleProps: { ...opt.titleProps, customColor: textColor },
+}))}
 ```
 
-**Disabling Portal (forces native modal or inline):**
-
-```tsx
-// Even with a portal provider present, opt-out to use native modal
-<MenuModalPortalProvider>
-  <MenuModal
-    backgroundColor="#1a1a1a"
-    disablePortal={true}
-    options={[...]}
-  >
-    <Text>Skips Portal, Uses Native Modal</Text>
-  </MenuModal>
-</MenuModalPortalProvider>
-```
-
-**Disabling Both (inline rendering only):**
-
-```tsx
-// Renders within parent container bounds - useful for specific layouts
-<MenuModal
-  backgroundColor="#1a1a1a"
-  disablePortal={true}
-  disableNativeModal={true}
-  options={[...]}
->
-  <Text>Renders Inline (respects parent overflow/z-index)</Text>
-</MenuModal>
-```
-
-**When to Use Each Mode:**
-
-| Mode                                                    | Use Case                                                                                       |
-| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------- |
-| **Portal** (default with provider)                      | Best for most cases - renders above all content with proper layering                           |
-| **Native Modal** (default without provider)             | Automatic fallback - works everywhere, good for full-screen menus                              |
-| **Inline** (`disablePortal` + `disableNativeModal`)     | When you need the menu constrained within a specific container or scrollable area              |
-| **Portal disabled** (`disablePortal={true}`)            | Opt out of portal when you have the provider but want native modal behavior for specific menus |
-| **Native Modal disabled** (`disableNativeModal={true}`) | Force portal-only rendering without native modal fallback                                      |
-
-**Example: Mixed Usage**
-
-```tsx
-<MenuModalPortalProvider>
-  {/* Uses portal - rendered in top layer */}
-  <MenuModal backgroundColor="#1a1a1a" options={normalOptions}>
-    <Text>Normal Menu</Text>
-  </MenuModal>
-
-  {/* Opts out of portal - uses native modal instead */}
-  <MenuModal
-    backgroundColor="#1a1a1a"
-    disablePortal
-    options={fullscreenOptions}
-  >
-    <Text>Fullscreen Menu</Text>
-  </MenuModal>
-
-  <ScrollView>
-    {/* Renders inline within ScrollView bounds */}
-    <MenuModal
-      backgroundColor="#1a1a1a"
-      disablePortal
-      disableNativeModal
-      options={inlineOptions}
-    >
-      <Text>Constrained Menu</Text>
-    </MenuModal>
-  </ScrollView>
-</MenuModalPortalProvider>
-```
-
-> **Summary:** The package is flexible and works immediately without any setup. Add the portal provider for enhanced control, or use the disable props to customize rendering per menu instance.
+Spread the existing `titleProps` first. Replacing the object drops any
+`fontSize` the option already set.
 
 ## Troubleshooting
 
-### Menu not appearing
+| Symptom                                                                             | Cause                                                     | Fix                                                                          |
+| ----------------------------------------------------------------------------------- | --------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| `style={{ flex: 1 }}` or `padding` on `MenuModal` changed the menu, not the trigger | All layout props go to the menu container                 | Style a parent `View` or the child                                           |
+| Pressing an option does nothing and the menu stays open                             | The option has no `onOptionPress`                         | Add a handler                                                                |
+| With `disableDismissOnPress`, an option without the per-option flag stays open      | An unset option flag inherits the menu-level value        | Set `disableDismissOnOptionPress: false` on that option, or call `dismiss()` |
+| The menu closes before async work finishes, and `dismiss()` does nothing            | Auto-dismiss runs before the handler                      | Set `disableDismissOnOptionPress` and call `dismiss()` when done             |
+| Unhandled promise rejection from an option                                          | Handler promises are not awaited or caught                | `try/catch` inside the handler                                               |
+| `onLongPress` never fires                                                           | It is only attached when `activateOn="long-press"`        | Set `activateOn`, or use `onPress`                                           |
+| `onPress` never fires                                                               | `activateOn="long-press"` is set                          | Use `onLongPress`                                                            |
+| Need to stop the menu opening from `onPress`                                        | The callback cannot cancel the open                       | Render the child without `MenuModal` when the menu should be unavailable     |
+| `Property 'dismiss' does not exist on type 'MenuOptionInfo'`                        | `MenuOptionInfo` omits `index` and `dismiss`              | Type the handler with `MenuOptionPressInfo`                                  |
+| Option backgrounds show square corners                                              | `overflow: 'hidden'` is only applied when `scrollable`    | `style={{ overflow: 'hidden' }}`                                             |
+| `borderRadius={20}` has no visible effect                                           | The built-in `borderRadius: 15` is in the `style` array   | `style={{ borderRadius: 20 }}`                                               |
+| Title is unreadable on a dark menu                                                  | `backgroundColor` does not set text colour                | `titleProps: { customColor }`                                                |
+| Menu padding is enormous                                                            | Pixel-sized numbers passed to a screen-relative `padding` | Use essentials' units. Default is `[2, 5]`                                   |
+| Icon touches the title                                                              | No gap between `leftComponent`, text and `rightComponent` | Add margin to the component                                                  |
+| Rows are hard to tap                                                                | Rows have no padding. Separator margins are not touchable | Add per-option `padding`                                                     |
+| `ref={menuRef}` on `MenuModal` leaves `current` as `null`                           | The component does not forward `ref`                      | Use `refMenuModal`                                                           |
+| `open()` throws or the menu appears at the top-left                                 | `open` needs `{ pageX, pageY }`                           | Pass coordinates from a press event or `measureInWindow`                     |
+| `onPress` is not called when opening through the ref                                | `open()` bypasses the trigger callbacks                   | Call your callback yourself before `open()`                                  |
+| Using a ref, but pressing the children still opens the menu                         | A ref does not disable the trigger                        | Render `MenuModal` without children                                          |
+| Option rows lose state or animate oddly when the list changes                       | Without `id`, the key is title plus index                 | Set a stable `id`                                                            |
+| The menu opens where the finger landed, not under the button                        | Coordinates are the touch's `pageX` / `pageY`             | Expected behaviour. Keep the trigger small if anchoring matters              |
+| Trigger is a `Button` and the menu does not open                                    | The child handles the touch                               | Use a non-interactive child                                                  |
+| Parent row press does not fire when the trigger is tapped                           | Trigger `Press` sets `stopPropagation`                    | Expected behaviour                                                           |
+| Parent `gap` or `space-between` spacing is off                                      | `MenuModal` returns a fragment with two children          | Wrap `MenuModal` in a `View`                                                 |
 
-1. Ensure `backgroundColor` is set (it's required)
-2. Check that peer dependencies are installed and properly configured
-3. Verify react-native-reanimated is properly configured in `babel.config.js`:
-   ```js
-   module.exports = {
-     presets: ['module:metro-react-native-babel-preset'],
-     plugins: ['react-native-reanimated/plugin'], // Must be last
-   };
-   ```
-4. Check console for any errors
-5. If using custom `disablePortal` and `disableNativeModal` props, ensure the parent container has appropriate dimensions
+## Known issues
 
-### Portal-specific issues
+No open bugs in this version.
 
-**Note:** The portal provider is **optional** - the menu works fine without it using React Native's Modal component.
+Limitations that are by design today:
 
-**If you choose to use the portal provider:**
+- The trigger wrapper cannot be styled, and children always open the menu. There
+  is no `activateOn="none"`.
+- Options cannot be disabled. Leave them out of the array.
+- There are no `onOpen` / `onClose` callbacks, and a backdrop dismiss is not
+  reported.
+- Option handler promises are not awaited or caught.
+- `open()` takes raw page coordinates. There is no anchor-to-view mode.
 
-- Place `MenuModalPortalProvider` as high as possible in your component tree
-- If using React Navigation, place provider outside `NavigationContainer`
-- If using Expo Router, place it in `app/_layout.tsx`
+---
 
-**"Cannot read property 'add' of undefined" error:**
+## AI agent rules
 
-- This only occurs if you use portal hooks (`useMenuModalPortal`, `useMenuModalPortalComponent`) without the provider
-- The `MenuModal` component itself does NOT require the provider and will work without this error
+The package ships a rules file written for AI coding agents (Claude Code, Cursor,
+Codex, Copilot, etc.) at `rules/AGENT_RULES.md`. It tells an agent that
+layout props on `MenuModal` style the menu and never the trigger, how the two
+dismiss flags combine and when `dismiss()` is a no-op, how `refMenuModal` behaves,
+and it lists every prop and option key so it cannot invent APIs such as `disabled`
+or `onClose`. Point your
+agent at it with any of the following.
 
-### Menu position is off
+**Copy it into your project (recommended)**
 
-- This is handled by `@shaquillehinds/react-native-spot-modal`
-- Ensure the parent container doesn't have unusual transforms
-- Check if any absolute positioning is interfering
-
-### TypeScript errors
-
-```bash
-# Make sure types are properly installed
-npm install --save-dev @types/react @types/react-native
+```sh
+npx rnmm-rules            # writes ./AGENTS.md
+npx rnmm-rules cursor     # writes ./.cursor/rules/react-native-menu-modal.mdc (alwaysApply)
+npx rnmm-rules claude     # writes ./.claude/rules/react-native-menu-modal.md
+npx rnmm-rules codex      # writes ./.codex/rules/react-native-menu-modal.md
+npx rnmm-rules copilot    # writes ./.github/instructions/react-native-menu-modal.instructions.md
+npx rnmm-rules windsurf   # writes ./.windsurf/rules/react-native-menu-modal.md
+npx rnmm-rules docs/ai/menu-modal.md   # custom path
 ```
 
-### Options not triggering
+Add `--force` to overwrite an existing file. `--print` writes the rules to stdout
+instead of to disk. Re-run after upgrading the package to pick up rule changes.
 
-- Verify `onOptionPress` is defined on the option
-- Check if `disableDismissOnPress` is interfering
-- Ensure the option isn't disabled via custom props
+**Reference it without copying (Claude Code)**
 
-## Related Packages
+`CLAUDE.md` supports `@path` imports, so a single line keeps the rules in sync with
+the installed version:
 
-- [@shaquillehinds/react-native-essentials](https://www.npmjs.com/package/@shaquillehinds/react-native-essentials) - Core utilities and components
-- [@shaquillehinds/react-native-spot-modal](https://www.npmjs.com/package/@shaquillehinds/react-native-spot-modal) - Positioning system used internally
+```md
+# CLAUDE.md
 
-## Contributing
-
-Contributions are welcome! Please read the [contributing guide](CONTRIBUTING.md) and [code of conduct](CODE_OF_CONDUCT.md).
-
-### Development Setup
-
-```bash
-# Clone the repository
-git clone https://github.com/shaquillehinds/react-native-menu-modal.git
-
-# Install dependencies
-cd react-native-menu-modal
-npm install
-
-# Build the package
-npm run prepare
-
-# Run tests
-npm test
-
-# Lint code
-npm run lint
+@node_modules/@shaquillehinds/react-native-menu-modal/rules/AGENT_RULES.md
 ```
+
+**Reference it from a generic `AGENTS.md`**
+
+```md
+Before writing any context menu, read and follow
+node_modules/@shaquillehinds/react-native-menu-modal/rules/AGENT_RULES.md.
+```
+
+---
 
 ## License
 
 MIT © [Shaquille Hinds](https://github.com/shaquillehinds)
-
-## Support
-
-- 🐛 [Report bugs](https://github.com/shaquillehinds/react-native-menu-modal/issues)
-- 💡 [Request features](https://github.com/shaquillehinds/react-native-menu-modal/issues)
-- ⭐ [Star on GitHub](https://github.com/shaquillehinds/react-native-menu-modal)
-
----
-
-Made with ❤️ by [Shaquille Hinds](https://github.com/shaquillehinds)

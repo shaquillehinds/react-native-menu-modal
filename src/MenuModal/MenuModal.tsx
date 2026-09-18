@@ -7,13 +7,14 @@ import {
 } from '@shaquillehinds/react-native-essentials';
 import { SpotModal } from '@shaquillehinds/react-native-spot-modal';
 import React from 'react';
-import type { MenuModalProps } from './MenuModal.types';
+import type { MenuModalProps, MenuOptionPressInfo } from './MenuModal.types';
 import { MenuModalController } from './MenuModal.controller';
 import { View, type ViewStyle } from 'react-native';
 
 export function MenuModal<Scrollable extends boolean | undefined = undefined>({
   onPress,
   onLongPress,
+  refMenuModal,
   disableNativeModal,
   disablePortal,
   children,
@@ -23,7 +24,11 @@ export function MenuModal<Scrollable extends boolean | undefined = undefined>({
   activateOn = 'press',
   ...props
 }: MenuModalProps<Scrollable>) {
-  const controller = MenuModalController({ onPress, onLongPress });
+  const controller = MenuModalController({
+    onPress,
+    onLongPress,
+    refMenuModal,
+  });
   const overflow: 'hidden' | undefined = props.scrollable
     ? 'hidden'
     : undefined;
@@ -34,7 +39,6 @@ export function MenuModal<Scrollable extends boolean | undefined = undefined>({
   };
   const subTitleColor = '#888888';
   const separatorColor = subTitleColor + hexOpacity(0.5);
-  const optionStyle = {};
   return (
     <>
       <Press
@@ -77,6 +81,17 @@ export function MenuModal<Scrollable extends boolean | undefined = undefined>({
               },
               index: number
             ) => {
+              const keepOpen =
+                disableDismissOnOptionPress ?? disableDismissOnPress ?? false;
+              const dismiss = () => controller.setShow(false);
+              const handle =
+                (
+                  handler: (info: MenuOptionPressInfo) => void | Promise<void>
+                ) =>
+                () => {
+                  if (!keepOpen) dismiss();
+                  handler({ index, title, subTitle, id, dismiss });
+                };
               const separatorStyles: ViewStyle = {
                 height: 1,
                 width: '100%',
@@ -84,53 +99,14 @@ export function MenuModal<Scrollable extends boolean | undefined = undefined>({
                 marginVertical: controller.relativeY(2),
               };
               return (
-                <React.Fragment key={id || title}>
+                <React.Fragment key={id || `${title}-${index}`}>
                   <Press
-                    onPress={
-                      onOptionPress
-                        ? () => {
-                            if (
-                              !disableDismissOnOptionPress &&
-                              !disableDismissOnPress
-                            ) {
-                              controller.setShow(false);
-                            }
-                            onOptionPress({
-                              index,
-                              title,
-                              subTitle,
-                              id,
-                              dismiss: () => controller.setShow(false),
-                            });
-                          }
-                        : undefined
-                    }
+                    onPress={onOptionPress ? handle(onOptionPress) : undefined}
                     onLongPress={
-                      onOptionLongPress
-                        ? () => {
-                            if (
-                              !disableDismissOnOptionPress &&
-                              !disableDismissOnPress
-                            ) {
-                              controller.setShow(false);
-                            }
-                            onOptionLongPress({
-                              index,
-                              title,
-                              subTitle,
-                              id,
-                              dismiss: () => controller.setShow(false),
-                            });
-                          }
-                        : undefined
+                      onOptionLongPress ? handle(onOptionLongPress) : undefined
                     }
                   >
-                    <Layout
-                      flexDirection="row"
-                      center
-                      {...rest}
-                      style={[optionStyle, rest.style]}
-                    >
+                    <Layout flexDirection="row" center {...rest}>
                       {leftComponent}
                       <View>
                         <Title {...titleProps}>{title}</Title>

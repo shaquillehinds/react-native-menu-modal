@@ -17,18 +17,19 @@ export type MenuOptionInfo = {
   subTitle?: string;
 };
 
+export type MenuOptionPressInfo = MenuOptionInfo & {
+  index: number;
+  dismiss: () => void;
+};
+
 export type MenuOption = {
   disableDismissOnOptionPress?: boolean;
   leftComponent?: React.ReactNode;
   rightComponent?: React.ReactNode;
   titleProps?: MenuOptionTitleTextProps;
   subTitleProps?: MenuOptionBodyTextProps;
-  onOptionPress?: (
-    optionInfo: MenuOptionInfo & { index: number; dismiss: () => void }
-  ) => void | Promise<void>;
-  onOptionLongPress?: (
-    optionInfo: MenuOptionInfo & { index: number; dismiss: () => void }
-  ) => void | Promise<void>;
+  onOptionPress?: (optionInfo: MenuOptionPressInfo) => void | Promise<void>;
+  onOptionLongPress?: (optionInfo: MenuOptionPressInfo) => void | Promise<void>;
 } & MenuOptionInfo &
   LayoutProps;
 
