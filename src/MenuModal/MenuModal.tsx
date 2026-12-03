@@ -18,6 +18,7 @@ export function MenuModal<Scrollable extends boolean | undefined = undefined>({
   disableNativeModal,
   disablePortal,
   children,
+  refMenuModal,
   options,
   separatorStyle,
   disableDismissOnPress,
